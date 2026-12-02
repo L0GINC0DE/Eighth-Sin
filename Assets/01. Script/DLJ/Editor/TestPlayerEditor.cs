@@ -4,7 +4,7 @@ using UnityEngine;
 [CustomEditor(typeof(TestPlayer))]
 public class TestPlayerEditor : Editor
 {
-    private const int TestDamage = 1;
+    private const int TestDamage = 10;
 
     public override void OnInspectorGUI()
     {
