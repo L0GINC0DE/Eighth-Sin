@@ -22,6 +22,7 @@ public sealed class ItemBoxUI : MonoBehaviour, IPointerClickHandler
         box = (RectTransform)transform;
         canvas = (RectTransform)GetComponentInParent<Canvas>().transform;
         closedLidPosition = upperBox.anchoredPosition;
+        ItemBoxWheelScroll.Attach(itemScroll);
         itemScroll.gameObject.SetActive(false);
     }
 

@@ -41,3 +41,7 @@ crashlytics-build.properties
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+# Large demo scene from asset pack (433MB, over GitHub limit)
+/Assets/StylizedLowPolyVillageNature/VillageNatureDemoScene/Demo_Village_Nature.unity
+/Assets/StylizedLowPolyVillageNature/VillageNatureDemoScene/Demo_Village_Nature.unity.meta

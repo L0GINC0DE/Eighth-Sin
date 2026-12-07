@@ -1,0 +1,85 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// 맵 진행 흐름만 담당. 노드 선택 → 스테이지 진입 → 결과 이벤트.
+/// 보상, 침식도 감소, UI 등은 이벤트를 구독해서 각자 처리.
+/// </summary>
+public class StageManager : MonoBehaviour
+{
+    [SerializeField] private MapSO map;
+    [SerializeField] private TurnManager turnManager;
+    [SerializeField] private BattleUnit player;
+    [SerializeField] private Transform enemyRoot;
+
+    public event Action<MapNode> NodeEntered;
+    public event Action<MapNode, StageResult> NodeFinished;
+    public event Action MapCleared;
+
+    public MapNode CurrentNode { get; private set; }
+    public Stage CurrentStage { get; private set; }
+    public bool IsInStage => CurrentStage != null;
+    public QuestLog QuestLog { get; } = new();
+
+    private StageContext context;
+
+    private void Awake()
+    {
+        context = new StageContext(turnManager, player, enemyRoot, QuestLog);
+    }
+
+    public void StartMap()
+    {
+        if (IsInStage || map == null) return;
+
+        CurrentNode = null;
+        QuestLog.Clear();
+        EnterNode(map.StartNode);
+    }
+
+    public List<MapNode> GetSelectableNodes()
+    {
+        if (map == null) return new List<MapNode>();
+        return CurrentNode == null
+            ? new List<MapNode> { map.StartNode }
+            : map.GetNextNodes(CurrentNode);
+    }
+
+    public bool SelectNode(MapNode node)
+    {
+        if (IsInStage || node == null) return false;
+        if (!GetSelectableNodes().Contains(node)) return false;
+
+        EnterNode(node);
+        return true;
+    }
+
+    private void EnterNode(MapNode node)
+    {
+        if (node == null || node.Stage == null)
+        {
+            Debug.LogWarning("진입할 노드 또는 스테이지 데이터가 없음", this);
+            return;
+        }
+
+        CurrentNode = node;
+        CurrentStage = node.Stage.CreateStage();
+        CurrentStage.Finished += HandleStageFinished;
+
+        NodeEntered?.Invoke(node);
+        CurrentStage.Enter(context);
+    }
+
+    private void HandleStageFinished(Stage stage, StageResult result)
+    {
+        stage.Finished -= HandleStageFinished;
+        stage.Exit();
+        CurrentStage = null;
+
+        NodeFinished?.Invoke(CurrentNode, result);
+
+        if (result == StageResult.Clear && CurrentNode.IsLast)
+            MapCleared?.Invoke();
+    }
+}
