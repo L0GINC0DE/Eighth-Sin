@@ -21,12 +21,13 @@ public class StageManager : MonoBehaviour
     public Stage CurrentStage { get; private set; }
     public bool IsInStage => CurrentStage != null;
     public QuestLog QuestLog { get; } = new();
+    public Inventory Inventory { get; } = new();
 
     private StageContext context;
 
     private void Awake()
     {
-        context = new StageContext(turnManager, player, enemyRoot, QuestLog);
+        context = new StageContext(turnManager, player, enemyRoot, QuestLog, Inventory);
     }
 
     public void StartMap()
@@ -35,6 +36,7 @@ public class StageManager : MonoBehaviour
 
         CurrentNode = null;
         QuestLog.Clear();
+        Inventory.Clear();
         EnterNode(map.StartNode);
     }
 

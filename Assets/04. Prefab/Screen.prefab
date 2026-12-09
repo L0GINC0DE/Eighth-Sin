@@ -57,7 +57,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1344c3c82d62a2a41a3576d8abb8e3ea, type: 3}
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.RawImage
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 2100000, guid: ed627003146f4915b39323b738be4444, type: 2}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
@@ -340,7 +340,6 @@ GameObject:
   m_Component:
   - component: {fileID: 5939689549110386065}
   - component: {fileID: 5809834088332240313}
-  - component: {fileID: 7787435340107034792}
   - component: {fileID: 8320632358987981488}
   m_Layer: 0
   m_Name: 2D Sprites Camera
@@ -415,14 +414,6 @@ Camera:
   m_OcclusionCulling: 1
   m_StereoConvergence: 10
   m_StereoSeparation: 0.022
---- !u!81 &7787435340107034792
-AudioListener:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6641625561348748076}
-  m_Enabled: 1
 --- !u!114 &8320632358987981488
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 34f11632323a457099683e7f31c3ace1, type: 3}
   m_Name: Item
   m_EditorClassIdentifier: Assembly-CSharp::ItemSO
-  id: 
-  displayName: 
-  description: 
+  id: TestItem
+  displayName: "\uD14C\uC2A4\uD2B8 \uC544\uC774\uD15C"
+  description: "\uD14C\uC2A4\uD2B8\uC6A9 \uC544\uC774\uD15C"
   icon: {fileID: 0}

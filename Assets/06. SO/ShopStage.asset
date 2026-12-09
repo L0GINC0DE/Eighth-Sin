@@ -15,4 +15,6 @@ MonoBehaviour:
   id: 
   displayName: 
   icon: {fileID: 0}
+  payments: 1
+  currencyItem: {fileID: 0}
   stock: []

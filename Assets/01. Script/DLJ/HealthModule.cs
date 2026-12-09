@@ -53,7 +53,7 @@ using UnityEngine.Events;
             SetHealth(currentHealth - damage, true);
         }
 
-        private void SetHealth(int value, bool isHit = false)
+        protected void SetHealth(int value, bool isHit = false)
         {
             int previous = currentHealth;
             int next = Mathf.Clamp(value, 0, maxHealth);
