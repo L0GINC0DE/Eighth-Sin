@@ -14,6 +14,13 @@ public class MapSO : ScriptableObject
     public IReadOnlyList<MapNode> Nodes => nodes;
     public MapNode StartNode => GetNode(startNodeId);
 
+    /// <summary>생성기에서 만든 맵 데이터를 채울 때 사용</summary>
+    public void Initialize(string startNodeId, List<MapNode> nodes)
+    {
+        this.startNodeId = startNodeId;
+        this.nodes = nodes ?? new List<MapNode>();
+    }
+
     public MapNode GetNode(string id) => nodes.Find(node => node.Id == id);
 
     public List<MapNode> GetNextNodes(MapNode from)

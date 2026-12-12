@@ -17,4 +17,19 @@ public class MapNode
     public StageSO Stage => stage;
     public IReadOnlyList<string> NextNodeIds => nextNodeIds;
     public bool IsLast => nextNodeIds.Count == 0;
+
+    public MapNode() { }
+
+    public MapNode(string id, MapArea area, StageSO stage)
+    {
+        this.id = id;
+        this.area = area;
+        this.stage = stage;
+    }
+
+    public void AddNext(string nodeId)
+    {
+        if (!string.IsNullOrEmpty(nodeId) && !nextNodeIds.Contains(nodeId))
+            nextNodeIds.Add(nodeId);
+    }
 }

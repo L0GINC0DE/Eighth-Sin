@@ -10,6 +10,7 @@ using UnityEngine.Events;
         [SerializeField] private int maxHealth = 50;
         [SerializeField] private int currentHealth;
         private bool initialized;
+        private GuardModule guard;
 
         public int MaxHealth => maxHealth;
         public int CurrentHealth
@@ -48,6 +49,10 @@ using UnityEngine.Events;
         public void TakeDamage(int damage)
         {
             if (damage <= 0 || IsDead) return;
+
+            if (guard != null || TryGetComponent(out guard))
+                damage = guard.Absorb(damage);
+            if (damage <= 0) return;
 
             int previous = currentHealth;
             SetHealth(currentHealth - damage, true);

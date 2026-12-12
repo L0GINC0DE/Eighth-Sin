@@ -13,4 +13,8 @@ MonoBehaviour:
   m_Name: Map
   m_EditorClassIdentifier: Assembly-CSharp::MapSO
   startNodeId: 
-  nodes: []
+  nodes:
+  - id: 
+    area: 0
+    stage: {fileID: 0}
+    nextNodeIds: []

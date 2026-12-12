@@ -9,6 +9,8 @@ using UnityEngine;
 public class StageManager : MonoBehaviour
 {
     [SerializeField] private MapSO map;
+    [Tooltip("넣어두면 StartMap 때마다 새 맵을 생성. 비우면 map 을 그대로 사용")]
+    [SerializeField] private MapGeneratorSO mapGenerator;
     [SerializeField] private TurnManager turnManager;
     [SerializeField] private BattleUnit player;
     [SerializeField] private Transform enemyRoot;
@@ -17,6 +19,7 @@ public class StageManager : MonoBehaviour
     public event Action<MapNode, StageResult> NodeFinished;
     public event Action MapCleared;
 
+    public MapSO Map => map;
     public MapNode CurrentNode { get; private set; }
     public Stage CurrentStage { get; private set; }
     public bool IsInStage => CurrentStage != null;
@@ -32,12 +35,27 @@ public class StageManager : MonoBehaviour
 
     public void StartMap()
     {
-        if (IsInStage || map == null) return;
+        if (IsInStage) return;
+        if (mapGenerator != null) RegenerateMap();
+        if (map == null) return;
 
         CurrentNode = null;
         QuestLog.Clear();
         Inventory.Clear();
         EnterNode(map.StartNode);
+    }
+
+    private MapSO generatedMap;
+
+    private void RegenerateMap()
+    {
+        if (generatedMap != null) Destroy(generatedMap);
+        map = generatedMap = mapGenerator.Generate();
+    }
+
+    private void OnDestroy()
+    {
+        if (generatedMap != null) Destroy(generatedMap);
     }
 
     public List<MapNode> GetSelectableNodes()

@@ -19,6 +19,8 @@ public sealed class ItemBoxUI : MonoBehaviour, IPointerClickHandler
     private RectTransform canvas;
     private Vector2[] lidOutline;
     private ItemFrameFloat boxFloat;
+    private GameObject boxHitArea;
+    private GameObject lidHitArea;
     private Vector2 closedLidPosition;
     private bool isOpen;
     private float openProgress;
@@ -30,6 +32,7 @@ public sealed class ItemBoxUI : MonoBehaviour, IPointerClickHandler
         closedLidPosition = upperBox.anchoredPosition;
         lidOutline = BuildLidOutline();
         boxFloat = GetComponent<ItemFrameFloat>();
+        CreateHitAreas();
         ItemBoxWheelScroll.Attach(itemScroll);
         itemScroll.gameObject.SetActive(false);
     }
@@ -40,7 +43,7 @@ public sealed class ItemBoxUI : MonoBehaviour, IPointerClickHandler
             return;
 
         GameObject clicked = eventData.pointerCurrentRaycast.gameObject;
-        if (clicked != gameObject && clicked != upperBox.gameObject)
+        if (clicked != boxHitArea && clicked != lidHitArea)
             return;
 
         isOpen = !isOpen;
@@ -84,24 +87,25 @@ public sealed class ItemBoxUI : MonoBehaviour, IPointerClickHandler
         return top;
     }
 
+    // 상자/뚜껑 Image는 rect가 그림보다 훨씬 커서 투명한 곳까지 클릭을 막는다(주사위 등).
+    // 실제 그림 모양만 클릭되는 판정 영역으로 바꾼다. 상자 판정은 다른 자식들보다 뒤에 둔다.
+    private void CreateHitAreas()
+    {
+        boxHitArea = GetHitArea(GetComponent<Image>(), true, gameObject);
+        lidHitArea = GetHitArea(upperBox.GetComponent<Image>(), false, upperBox.gameObject);
+    }
+
+    private static GameObject GetHitArea(Image image, bool behindSiblings, GameObject fallback)
+    {
+        return image != null ? SpriteHitArea.Create(image, behindSiblings).gameObject : fallback;
+    }
+
     // 뚜껑 스프라이트의 Tight 메시 꼭짓점(투명 여백 제외)을 upperBox 로컬 좌표로 바꿔 둔다. 스프라이트가 없으면 rect 네 모서리.
     private Vector2[] BuildLidOutline()
     {
         Rect rect = upperBox.rect;
         Image lidImage = upperBox.GetComponent<Image>();
-        Sprite sprite = lidImage != null ? lidImage.sprite : null;
-        if (sprite == null || sprite.vertices.Length == 0)
-            return new[] { rect.min, rect.max, new Vector2(rect.xMin, rect.yMax), new Vector2(rect.xMax, rect.yMin) };
-
-        Vector2 spriteMin = -sprite.pivot / sprite.pixelsPerUnit;
-        Vector2 spriteSize = sprite.rect.size / sprite.pixelsPerUnit;
-        Vector2[] vertices = sprite.vertices;
-        var outline = new Vector2[vertices.Length];
-        for (int i = 0; i < vertices.Length; i++)
-        {
-            Vector2 normalized = (vertices[i] - spriteMin) / spriteSize;
-            outline[i] = rect.min + Vector2.Scale(rect.size, normalized);
-        }
-        return outline;
+        Vector2[] outline = SpriteHitArea.ToLocalVertices(lidImage != null ? lidImage.sprite : null, rect);
+        return outline ?? new[] { rect.min, rect.max, new Vector2(rect.xMin, rect.yMax), new Vector2(rect.xMax, rect.yMin) };
     }
 }

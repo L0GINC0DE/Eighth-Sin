@@ -17,6 +17,7 @@ public class DiceStack : MonoBehaviour
     [SerializeField, Min(0f)] private float slideDuration = 0.25f;
     [SerializeField] private TurnManager turnManager;
     [SerializeField] private Button attackButton;
+    [SerializeField] private Button endTurnButton;
     [SerializeField] private TMP_Text currentTurnLabel;
 
     private readonly Dictionary<RectTransform, Vector2> diceStartPositions = new();
@@ -32,20 +33,23 @@ public class DiceStack : MonoBehaviour
     private void Awake()
     {
         stackRect = GetComponent<RectTransform>();
+        // 드래그(DiceDrag) / 클릭(DiceClick) 어느 쪽이 붙어 있어도 주사위로 등록. 하위 그룹(Dices 등) 안에 있어도 된다.
         foreach (DiceDrag die in GetComponentsInChildren<DiceDrag>(true))
-        {
-            RectTransform dieRect = (RectTransform)die.transform;
-            if (dieRect.parent == stackRect)
-            {
-                diceStartPositions.Add(dieRect, dieRect.anchoredPosition);
-                diceRestPositions.Add(dieRect, dieRect.anchoredPosition.y);
-            }
-        }
+            RegisterDie((RectTransform)die.transform);
+        foreach (DiceClick die in GetComponentsInChildren<DiceClick>(true))
+            RegisterDie((RectTransform)die.transform);
 
         if (hand != null)
             handRestPosition = hand.anchoredPosition;
         if (secondHand != null)
             secondHandRestPosition = secondHand.anchoredPosition;
+    }
+
+    private void RegisterDie(RectTransform dieRect)
+    {
+        if (diceStartPositions.ContainsKey(dieRect)) return;
+        diceStartPositions.Add(dieRect, dieRect.anchoredPosition);
+        diceRestPositions.Add(dieRect, dieRect.anchoredPosition.y);
     }
 
     private void OnEnable()
@@ -55,6 +59,15 @@ public class DiceStack : MonoBehaviour
 
         turnManager.BattleStateChanged += UpdateBattleHud;
         UpdateBattleHud(turnManager.State);
+
+        if (endTurnButton != null)
+            endTurnButton.onClick.AddListener(turnManager.EndTurn);
+
+        if (turnManager.PlayerSkillStack != null)
+        {
+            turnManager.PlayerSkillStack.Changed += UpdateStackLabel;
+            UpdateStackLabel(turnManager.PlayerSkillStack.Current, turnManager.PlayerSkillStack.Max);
+        }
     }
 
     private void Start()
@@ -85,13 +98,31 @@ public class DiceStack : MonoBehaviour
         return true;
     }
 
+    /// <summary>클릭 방식. 주사위를 바로 손에 내밀고 스택 +1.</summary>
+    public bool TryPresentDie(RectTransform die)
+    {
+        if (!isActiveAndEnabled || isPresenting || activeDie != null) return false;
+        if (die == null || !die.gameObject.activeSelf) return false;
+        if (!diceRestPositions.ContainsKey(die))
+        {
+            Debug.LogWarning($"DiceStack 에 등록되지 않은 주사위: {die.name}", die);
+            return false;
+        }
+        if (turnManager != null && !turnManager.TryStackDie()) return false;
+
+        activeDie = die;
+        PresentDie(die);
+        return true;
+    }
+
     public void EndDrag(RectTransform die, PointerEventData drop = null)
     {
         if (activeDie != die || isPresenting)
             return;
 
         if (isActiveAndEnabled && drop != null && hand != null && hand.gameObject.activeInHierarchy &&
-            RectTransformUtility.RectangleContainsScreenPoint(hand, drop.position, drop.pressEventCamera))
+            RectTransformUtility.RectangleContainsScreenPoint(hand, drop.position, drop.pressEventCamera) &&
+            (turnManager == null || turnManager.TryStackDie()))
         {
             PresentDie(die);
             return;
@@ -106,7 +137,13 @@ public class DiceStack : MonoBehaviour
     private void OnDisable()
     {
         if (turnManager != null)
+        {
             turnManager.BattleStateChanged -= UpdateBattleHud;
+            if (endTurnButton != null)
+                endTurnButton.onClick.RemoveListener(turnManager.EndTurn);
+            if (turnManager.PlayerSkillStack != null)
+                turnManager.PlayerSkillStack.Changed -= UpdateStackLabel;
+        }
 
         if (isPresenting)
             ConsumePresentedDie();
@@ -134,6 +171,8 @@ public class DiceStack : MonoBehaviour
     {
         if (attackButton != null)
             attackButton.interactable = available;
+        if (endTurnButton != null)
+            endTurnButton.interactable = available;
 
         if (!available)
             ConsumePresentedDie();
@@ -198,9 +237,12 @@ public class DiceStack : MonoBehaviour
     private void PresentDie(RectTransform die)
     {
         isPresenting = true;
-        stackCount++;
-        if (stackLabel != null)
-            stackLabel.text = $"Stack {stackCount}";
+        if (attackButton != null && turnManager != null)
+            attackButton.interactable = turnManager.CanBasicAttack;
+
+        // TurnManager 가 없을 때(단독 테스트)만 자체 카운트. 있으면 SkillStack.Changed 가 라벨을 갱신한다.
+        if (turnManager == null)
+            UpdateStackLabel(++stackCount, 0);
 
         slide?.Kill();
         slide = DOTween.Sequence().SetUpdate(true);
@@ -220,7 +262,27 @@ public class DiceStack : MonoBehaviour
             slide = null;
             ConsumePresentedDie();
             UpdateLayout(showHand: false, animate: true);
+
+            // 주사위를 전부 쓰면 턴 종료
+            if (turnManager != null && !HasRemainingDice())
+                turnManager.EndTurn();
         });
+    }
+
+    private bool HasRemainingDice()
+    {
+        foreach (RectTransform die in diceStartPositions.Keys)
+        {
+            if (die != null && die.gameObject.activeSelf)
+                return true;
+        }
+        return false;
+    }
+
+    private void UpdateStackLabel(int current, int max)
+    {
+        if (stackLabel != null)
+            stackLabel.text = max > 0 ? $"Stack {current}/{max}" : $"Stack {current}";
     }
 
     private void ConsumePresentedDie()

@@ -4,7 +4,7 @@ using UnityEngine.UI;
 [RequireComponent(typeof(Image))]
 public class PlayerHealthBar : MonoBehaviour
 {
-    private const float EmptyFillAmount = 0.19f;
+    private const float EmptyFillAmount = 0.153f;
     private const float FullFillAmount = 0.8f;
     private const float MarkerEdgePadding = 2f;
 

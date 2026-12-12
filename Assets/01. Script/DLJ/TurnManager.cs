@@ -12,6 +12,9 @@ public class TurnManager : MonoSingleton<TurnManager>
 
     private readonly List<BattleUnit> enemies = new();
     private bool isProcessing;
+    private bool stackedThisTurn;
+    private SkillStack playerSkillStack;
+    private SkillLoadout playerSkillLoadout;
 
     public event Action<BattleState> BattleStateChanged;
 
@@ -19,6 +22,23 @@ public class TurnManager : MonoSingleton<TurnManager>
     public BattleUnit CurrentUnit { get; private set; }
     public bool BattleEnded { get; private set; }
     public bool IsPlayerTurn => CurrentUnit != null && CurrentUnit == player;
+    public bool CanBasicAttack => IsPlayerTurn && !isProcessing && !stackedThisTurn;
+    public SkillStack PlayerSkillStack
+    {
+        get
+        {
+            if (playerSkillStack == null && player != null) player.TryGetComponent(out playerSkillStack);
+            return playerSkillStack;
+        }
+    }
+    public SkillLoadout PlayerSkillLoadout
+    {
+        get
+        {
+            if (playerSkillLoadout == null && player != null) player.TryGetComponent(out playerSkillLoadout);
+            return playerSkillLoadout;
+        }
+    }
 
     private void LateUpdate()
     {
@@ -53,7 +73,7 @@ public class TurnManager : MonoSingleton<TurnManager>
     public bool PlayerAttack(BattleUnit target)
     {
         if (!isActiveAndEnabled || isProcessing) return false;
-        if (!IsPlayerTurn) return false;
+        if (!CanBasicAttack) return false;
         if (target == null || !enemies.Contains(target) || !IsAlive(target)) return false;
 
         if (!new AttackCommand(player, target).Execute())
@@ -64,6 +84,40 @@ public class TurnManager : MonoSingleton<TurnManager>
         return true;
     }
 
+    /// <summary>주사위 1개를 스택으로 바꾼다. 이번 턴에 한 번이라도 쌓으면 기본 공격은 막힌다.</summary>
+    public bool TryStackDie()
+    {
+        if (!isActiveAndEnabled || isProcessing || !IsPlayerTurn) return false;
+        if (PlayerSkillStack == null)
+        {
+            Debug.LogWarning("플레이어에 SkillStack 이 없음", player);
+            return false;
+        }
+        if (!PlayerSkillStack.TryAdd()) return false;
+
+        stackedThisTurn = true;
+        return true;
+    }
+
+    /// <summary>스택 1개로 스킬 1회. 턴은 끝나지 않는다.</summary>
+    public bool PlayerUseSkill(SkillSO skill, BattleUnit target)
+    {
+        if (!isActiveAndEnabled || isProcessing || !IsPlayerTurn || skill == null) return false;
+        if (skill.Target == SkillTarget.Enemy && (target == null || !enemies.Contains(target) || !IsAlive(target))) return false;
+
+        if (!new SkillCommand(player, target, skill, PlayerSkillStack).Execute())
+            return false;
+
+        Debug.Log($"플레이어 스킬 [{skill.DisplayName}] 사용", player);
+        return true;
+    }
+
+    /// <summary>버튼 연결용. 장착 슬롯 index 의 스킬을 첫 번째 적에게 사용.</summary>
+    public void UseSkillOnFirstEnemy(int slot)
+    {
+        if (PlayerSkillLoadout == null) return;
+        PlayerUseSkill(PlayerSkillLoadout.Get(slot), GetFirstLivingEnemy());
+    }
 
     public void EndTurn()
     {
@@ -78,6 +132,8 @@ public class TurnManager : MonoSingleton<TurnManager>
     private void BeginPlayerTurn()
     {
         if (CheckBattleEnd()) return;
+        stackedThisTurn = false;
+        if (player.TryGetComponent(out GuardModule guard)) guard.Clear();
         CurrentUnit = player;
         SetBattleState(BattleState.PlayerTurn);
         Debug.Log("플레이어 턴", player);
