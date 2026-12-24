@@ -19,7 +19,7 @@ public class QuestStagePair
 
 /// <summary>
 /// 층(layer) 단위 갈림길 맵 생성기.
-/// 첫 층은 시작 노드 1개, 마지막에 보스 노드 1개.
+/// 첫 층은 시작 노드 1개(플레이어가 서 있는 자리라 스테이지 없음), 마지막에 보스 노드 1개.
 /// 일반 노드 종류는 셔플백(전투:상점:퀘스트 비율)에서 순서대로 꺼낸다.
 /// 연결을 먼저 정한 뒤 스테이지를 배치해서, 퀘스트 완료는 받기 노드에서 갈 수 있는 노드에만 놓는다.
 /// </summary>
@@ -94,7 +94,8 @@ public class MapGeneratorSO : ScriptableObject
         };
 
         var stages = new StageSO[total];
-        for (int layer = 0; layer < layerCount; layer++)
+        // 0층은 시작 위치라 비워둔다. 퀘스트 받기가 놓이면 받지도 못한 퀘스트의 완료가 뒤에 생긴다
+        for (int layer = 1; layer < layerCount; layer++)
         {
             bool isLastLayer = layer == layerCount - 1;
             for (int i = 0; i < sizes[layer]; i++)

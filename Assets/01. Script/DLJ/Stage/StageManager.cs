@@ -15,6 +15,8 @@ public class StageManager : MonoBehaviour
     [SerializeField] private BattleUnit player;
     [SerializeField] private Transform enemyRoot;
 
+    /// <summary>맵이 준비됨. 플레이어는 시작 노드에 서 있고, 다음 노드의 SelectNode 를 기다린다.</summary>
+    public event Action MapStarted;
     public event Action<MapNode> NodeEntered;
     public event Action<MapNode, StageResult> NodeFinished;
     public event Action MapCleared;
@@ -39,10 +41,10 @@ public class StageManager : MonoBehaviour
         if (mapGenerator != null) RegenerateMap();
         if (map == null) return;
 
-        CurrentNode = null;
+        CurrentNode = map.StartNode;
         QuestLog.Clear();
         Inventory.Clear();
-        EnterNode(map.StartNode);
+        MapStarted?.Invoke();
     }
 
     private MapSO generatedMap;

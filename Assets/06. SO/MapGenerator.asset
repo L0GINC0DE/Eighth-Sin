@@ -13,13 +13,21 @@ MonoBehaviour:
   m_Name: MapGenerator
   m_EditorClassIdentifier: Assembly-CSharp::MapGeneratorSO
   layerCount: 8
-  minNodesPerLayer: 2
-  maxNodesPerLayer: 3
+  minNodesPerLayer: 3
+  maxNodesPerLayer: 5
   area: 0
   battleWeight: 4
-  shopWeight: 2
-  questWeight: 2
-  battleStages: []
-  shopStages: []
-  questStages: []
-  bossStages: []
+  shopWeight: 0
+  questWeight: 0
+  battleStages:
+  - {fileID: 11400000, guid: 2f0221f767ec206419cfafe53d5d8e6c, type: 2}
+  - {fileID: 11400000, guid: af4348bf5237975489f81e922519d13e, type: 2}
+  - {fileID: 11400000, guid: 4d60439a2711e134b8096c585ac74b4c, type: 2}
+  - {fileID: 11400000, guid: cc2df71390690b24ab1f9711bf098199, type: 2}
+  shopStages:
+  - {fileID: 11400000, guid: 5d7b49541aa433c479b9b84374cea8db, type: 2}
+  questStages:
+  - give: {fileID: 11400000, guid: 3a0795fb8f7dbdc49a2fc3fc66f809e5, type: 2}
+    complete: {fileID: 11400000, guid: 27c51523090d79043a6fd23450587125, type: 2}
+  bossStages:
+  - {fileID: 11400000, guid: a6de5cb07986b2143852a181af90d7fd, type: 2}

@@ -5,7 +5,7 @@ using UnityEngine.UI;
 public class PlayerHealthBar : MonoBehaviour
 {
     private const float EmptyFillAmount = 0.153f;
-    private const float FullFillAmount = 0.8f;
+    private const float FullFillAmount = 0.837f;
     private const float MarkerEdgePadding = 2f;
 
     [SerializeField] private HealthModule playerHealth;

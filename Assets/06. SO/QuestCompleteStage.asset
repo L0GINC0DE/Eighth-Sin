@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a51f8f860521de44cad4b9a63b0557af, type: 3}
   m_Name: QuestCompleteStage
   m_EditorClassIdentifier: Assembly-CSharp::QuestCompleteStageSO
-  id: 
-  displayName: 
+  id: tqc1
+  displayName: TestQuestComplete1
   icon: {fileID: 0}
-  quest: {fileID: 0}
+  quest: {fileID: 11400000, guid: 1e82a699b0d7c1b4298804f4d1370dda, type: 2}

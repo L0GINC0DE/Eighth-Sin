@@ -12,7 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3187f249e1e0dca4cb04d80b3bcdacbb, type: 3}
   m_Name: BattleStage
   m_EditorClassIdentifier: Assembly-CSharp::BattleStageSO
-  id: 
-  displayName: 
+  id: tb1
+  displayName: TestBattle1
   icon: {fileID: 0}
-  enemyPrefabs: []
+  enemyPrefabs:
+  - {fileID: 1978192579970351521, guid: 96042201f97a0ae4f96b0023c64c01ea, type: 3}

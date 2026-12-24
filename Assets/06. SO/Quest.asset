@@ -12,6 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a19ba924c5b9b0248857f1a4394259a4, type: 3}
   m_Name: Quest
   m_EditorClassIdentifier: Assembly-CSharp::QuestSO
-  id: 
-  displayName: 
-  description: 
+  id: tq1
+  displayName: TestQuest
+  description: 'Just Test Quest
+
+'

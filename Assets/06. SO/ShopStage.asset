@@ -12,9 +12,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 25f4dd302816b3f4e86730f71180ec32, type: 3}
   m_Name: ShopStage
   m_EditorClassIdentifier: Assembly-CSharp::ShopStageSO
-  id: 
-  displayName: 
+  id: ts1
+  displayName: TestShop1
   icon: {fileID: 0}
-  payments: 1
+  payments: -1
   currencyItem: {fileID: 0}
-  stock: []
+  stock:
+  - item: {fileID: 11400000, guid: 2272b9dc40234b14a645b3ec3c27654c, type: 2}
+    addErosionPrice: 0
+    spendErosionPrice: 0
+    itemPrice: 0
