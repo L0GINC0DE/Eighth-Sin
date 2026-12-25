@@ -4,20 +4,22 @@ using UnityEngine.InputSystem;
 [RequireComponent(typeof(BattleUnit))]
 public class TestEnemy : MonoBehaviour
 {
-    [SerializeField] private TurnManager turnManager;
-
     private BattleUnit unit;
+    private TurnManager turnManager;
     //Test
 
-    private void Start()
+    // 턴 등록과 시작은 BattleStage 가 한다
+    private void Awake()
     {
         unit = GetComponent<BattleUnit>();
-        turnManager.AddTurn(new[] { unit });
-        turnManager.StartTurn();
+        // TurnManager.Instance 는 씬에 있는 것을 찾지 않고 새로 만들려고 해서 쓰면 안 된다
+        turnManager = FindFirstObjectByType<TurnManager>();
     }
 
     private void Update()
     {
+        if (turnManager == null) return;
+
         if (Keyboard.current?.spaceKey.wasPressedThisFrame == true)
             turnManager.PlayerAttack(unit);
     }

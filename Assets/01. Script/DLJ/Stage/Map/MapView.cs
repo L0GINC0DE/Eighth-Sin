@@ -11,15 +11,17 @@ public class MapView : MonoBehaviour
     [SerializeField] private StageManager stageManager;
     [Tooltip("열고 닫을 맵 화면 전체 (StageMap Canvas)")]
     [SerializeField] private GameObject mapRoot;
-    [Tooltip("노드와 선이 생성될 부모. 스크롤을 쓰면 ScrollRect 의 Content")]
+    [Tooltip("노드가 생성될 부모. 스크롤을 쓰면 ScrollRect 의 Content")]
     [SerializeField] private RectTransform content;
     [Tooltip("비워도 됨. 넣으면 맵을 열 때 현재 층으로 스크롤")]
     [SerializeField] private ScrollRect scrollRect;
+    [Tooltip("현재 노드의 원 대신 보일 플레이어 아이콘. 씬 오브젝트를 넣으면 content 밑으로 옮겨서 쓴다. 비워도 됨")]
+    [SerializeField] private RectTransform playerIcon;
+    [Tooltip("마우스를 올린 노드를 가리키는 표시 (NextNode). 씬에서 위를 향하게 돌려둔 상태가 기준. 비워도 됨")]
+    [SerializeField] private RectTransform nextNodeIndicator;
 
     [Header("프리팹")]
     [SerializeField] private MapNodeUI nodePrefab;
-    [Tooltip("가로로 늘려서 쓴다. 두께는 프리팹의 Height")]
-    [SerializeField] private Image linePrefab;
 
     [Header("배치")]
     [Tooltip("노드 프리팹 크기에 곱하는 배율. 아이콘과 글자도 같이 커진다")]
@@ -32,18 +34,53 @@ public class MapView : MonoBehaviour
     [SerializeField, Min(0f)] private float layerSpacing = 420f;
     [Tooltip("층의 양 끝 노드가 가운데보다 내려가는 양. 0이면 일자")]
     [SerializeField, Min(0f)] private float edgeDrop = 240f;
+    [Tooltip("노드를 원래 자리에서 좌우, 위아래로 랜덤하게 옮기는 최대 거리. 노드가 하나뿐인 층은 그대로 둔다")]
+    [SerializeField] private Vector2 positionJitter = new(50f, 30f);
     [Tooltip("맵 위아래 여백. 현재 노드도 화면 아래에서 이만큼 위에 보인다")]
     [SerializeField, Min(0f)] private float edgePadding = 200f;
-    [Tooltip("두 노드 테두리 사이의 빈 공간 중 선이 채우는 비율. 1이면 노드에 딱 닿는다")]
-    [SerializeField, Range(0f, 1f)] private float lineFill = 0.7f;
+    [Tooltip("플레이어 아이콘 배율. 씬에 저장된 Scale 대신 이 값을 쓴다")]
+    [SerializeField, Min(0.1f)] private float playerIconScale = 1f;
+    [Tooltip("플레이어 아이콘 중심에서 표시까지의 거리")]
+    [SerializeField, Min(0f)] private float indicatorDistance = 130f;
+    [Tooltip("표시가 도는 속도 (초당 각도)")]
+    [SerializeField, Min(1f)] private float indicatorTurnSpeed = 720f;
 
     private readonly List<MapNodeUI> nodeUIs = new();
-    private readonly List<(MapNode from, Image image)> lines = new();
+
+    private Vector2 playerPosition;
+    private Quaternion indicatorUpRotation; // 표시가 위를 가리킬 때의 회전
+    private float indicatorAngle; // 위쪽이 0, 왼쪽이 +
+    private float indicatorTargetAngle;
 
     private void Awake()
     {
         if (mapRoot != null && transform.IsChildOf(mapRoot.transform))
             Debug.LogWarning("MapView 가 mapRoot 안에 있으면 맵을 닫을 때 같이 꺼짐. 바깥 오브젝트에 붙일 것", this);
+
+        SetUpMarker(playerIcon, playerIconScale);
+        SetUpMarker(nextNodeIndicator, 1f);
+        if (nextNodeIndicator != null) indicatorUpRotation = nextNodeIndicator.localRotation;
+    }
+
+    private void Update()
+    {
+        if (nextNodeIndicator == null || Mathf.Approximately(indicatorAngle, indicatorTargetAngle)) return;
+
+        indicatorAngle = Mathf.MoveTowards(indicatorAngle, indicatorTargetAngle, indicatorTurnSpeed * Time.unscaledDeltaTime);
+        PlaceIndicator();
+    }
+
+    /// <summary>씬에 놓인 표시용 오브젝트를 노드와 같은 좌표계로 옮긴다</summary>
+    private void SetUpMarker(RectTransform marker, float scale)
+    {
+        if (marker == null || content == null) return;
+
+        marker.SetParent(content, false);
+        // 꺼진 캔버스 밑으로 옮긴 오브젝트는 Scale 이 0으로 저장될 수 있다
+        marker.localScale = Vector3.one * scale;
+        // 표시가 다른 노드의 클릭을 가로채지 않게 한다
+        foreach (Graphic graphic in marker.GetComponentsInChildren<Graphic>(true))
+            graphic.raycastTarget = false;
     }
 
     private void OnEnable()
@@ -81,7 +118,14 @@ public class MapView : MonoBehaviour
     {
         if (mapRoot != null) mapRoot.SetActive(true);
         RefreshStates();
-        ScrollToCurrent();
+
+        MapNodeUI current = nodeUIs.Find(nodeUI => nodeUI.Node == stageManager.CurrentNode);
+        if (current == null) return;
+
+        playerPosition = GetPosition(current);
+        PlacePlayerIcon();
+        ResetIndicator();
+        ScrollTo(playerPosition);
     }
 
     private void Close()
@@ -106,11 +150,6 @@ public class MapView : MonoBehaviour
             content.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
         }
 
-        // 선을 먼저 만들어야 노드 뒤에 그려진다
-        foreach (var pair in positions)
-            foreach (MapNode next in map.GetNextNodes(pair.Key))
-                CreateLine(pair.Key, pair.Value, positions[next]);
-
         foreach (var pair in positions)
             CreateNode(pair.Key, pair.Value);
     }
@@ -120,12 +159,11 @@ public class MapView : MonoBehaviour
         foreach (MapNodeUI nodeUI in nodeUIs)
         {
             nodeUI.Clicked -= HandleNodeClicked;
+            nodeUI.Hovered -= HandleNodeHovered;
             Destroy(nodeUI.gameObject);
         }
-        foreach (var line in lines) Destroy(line.image.gameObject);
 
         nodeUIs.Clear();
-        lines.Clear();
     }
 
     /// <summary>시작 노드에서 몇 번 이동해야 닿는지 = 층 번호</summary>
@@ -150,7 +188,7 @@ public class MapView : MonoBehaviour
         return result;
     }
 
-    /// <summary>같은 층의 좌우 순서는 생성기의 노드 순서를 따른다. 그래야 선이 교차하지 않는다.</summary>
+    /// <summary>같은 층의 좌우 순서는 생성기의 노드 순서를 따른다. 그래야 이어진 노드끼리 가까이 놓인다.</summary>
     private static List<List<MapNode>> GroupByLayer(MapSO map)
     {
         Dictionary<MapNode, int> depths = CalculateDepths(map);
@@ -179,11 +217,18 @@ public class MapView : MonoBehaviour
                 float offset = i - half; // 가운데에서 몇 칸 떨어졌는지
                 float bend = offset / Mathf.Max(1f, half); // 노드 2개짜리 층은 덜 휘게
                 float y = edgePadding + layer * layerSpacing - bend * bend * edgeDrop;
-                positions[nodes[i]] = new Vector2(offset * step, y);
+                var position = new Vector2(offset * step, y);
+                // 시작과 보스처럼 혼자 있는 노드는 가운데를 지킨다
+                if (nodes.Count > 1) position += GetRandomJitter();
+                positions[nodes[i]] = position;
             }
         }
         return positions;
     }
+
+    private Vector2 GetRandomJitter() => new(
+        Random.Range(-positionJitter.x, positionJitter.x),
+        Random.Range(-positionJitter.y, positionJitter.y));
 
     private void CreateNode(MapNode node, Vector2 position)
     {
@@ -192,32 +237,8 @@ public class MapView : MonoBehaviour
         nodeUI.transform.localScale = Vector3.one * nodeScale;
         nodeUI.Set(node);
         nodeUI.Clicked += HandleNodeClicked;
+        nodeUI.Hovered += HandleNodeHovered;
         nodeUIs.Add(nodeUI);
-    }
-
-    private void CreateLine(MapNode fromNode, Vector2 from, Vector2 to)
-    {
-        if (linePrefab == null) return;
-
-        Image line = Instantiate(linePrefab, content);
-        line.raycastTarget = false;
-
-        Vector2 delta = to - from;
-        RectTransform rect = line.rectTransform;
-        Place(rect, (from + to) * 0.5f);
-        rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, GetGap(delta) * lineFill);
-        rect.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg);
-        lines.Add((fromNode, line));
-    }
-
-    /// <summary>중심 간 거리에서 양쪽 노드에 가려지는 길이를 뺀, 눈에 보이는 간격</summary>
-    private float GetGap(Vector2 delta)
-    {
-        Vector2 nodeSize = ((RectTransform)nodePrefab.transform).rect.size * nodeScale;
-        float covered = Mathf.Min(
-            Mathf.Approximately(delta.x, 0f) ? 1f : nodeSize.x / Mathf.Abs(delta.x),
-            Mathf.Approximately(delta.y, 0f) ? 1f : nodeSize.y / Mathf.Abs(delta.y));
-        return delta.magnitude * (1f - Mathf.Clamp01(covered));
     }
 
     /// <summary>content 의 아래쪽 가운데를 원점으로 놓는다</summary>
@@ -228,7 +249,12 @@ public class MapView : MonoBehaviour
         rect.anchoredPosition = position;
     }
 
+    private static Vector2 GetPosition(MapNodeUI nodeUI) => ((RectTransform)nodeUI.transform).anchoredPosition;
+
     private void HandleNodeClicked(MapNode node) => stageManager.SelectNode(node);
+
+    private void HandleNodeHovered(MapNodeUI nodeUI) =>
+        indicatorTargetAngle = Vector2.SignedAngle(Vector2.up, GetPosition(nodeUI) - playerPosition);
 
     private void RefreshStates()
     {
@@ -238,25 +264,46 @@ public class MapView : MonoBehaviour
             MapNodeState state = MapNodeState.Locked;
             if (nodeUI.Node == stageManager.CurrentNode) state = MapNodeState.Current;
             else if (selectable.Contains(nodeUI.Node)) state = MapNodeState.Selectable;
-            nodeUI.SetState(state);
+            nodeUI.SetState(state, playerIcon != null);
         }
+    }
 
-        // 지금 고를 수 있는 길만 보여준다
-        foreach (var line in lines)
-            line.image.gameObject.SetActive(line.from == stageManager.CurrentNode);
+    private void PlacePlayerIcon()
+    {
+        if (playerIcon == null) return;
+
+        Place(playerIcon, playerPosition);
+        playerIcon.SetAsLastSibling();
+    }
+
+    /// <summary>맵을 열 때는 위를 가리킨다</summary>
+    private void ResetIndicator()
+    {
+        if (nextNodeIndicator == null) return;
+
+        indicatorAngle = indicatorTargetAngle = 0f;
+        PlaceIndicator();
+        nextNodeIndicator.SetAsLastSibling();
+    }
+
+    /// <summary>플레이어를 중심으로 한 원 위에, 바깥을 향하게 놓는다</summary>
+    private void PlaceIndicator()
+    {
+        Quaternion turn = Quaternion.Euler(0f, 0f, indicatorAngle);
+        Place(nextNodeIndicator, playerPosition + (Vector2)(turn * Vector3.up) * indicatorDistance);
+        nextNodeIndicator.localRotation = turn * indicatorUpRotation;
     }
 
     /// <summary>현재 노드가 화면 아래쪽에 오도록 맞춘다. 그래야 갈 수 있는 다음 층이 화면을 채운다.</summary>
-    private void ScrollToCurrent()
+    private void ScrollTo(Vector2 nodePosition)
     {
-        MapNodeUI current = nodeUIs.Find(nodeUI => nodeUI.Node == stageManager.CurrentNode);
-        if (scrollRect == null || current == null) return;
+        if (scrollRect == null) return;
 
         // 방금 켜진 캔버스는 크기가 아직 계산되지 않았을 수 있다
         Canvas.ForceUpdateCanvases();
         RectTransform view = scrollRect.viewport != null ? scrollRect.viewport : (RectTransform)scrollRect.transform;
         float scrollable = content.rect.height - view.rect.height;
-        float target = ((RectTransform)current.transform).anchoredPosition.y - edgePadding;
+        float target = nodePosition.y - edgePadding;
 
         scrollRect.StopMovement();
         scrollRect.verticalNormalizedPosition = scrollable > 0f ? Mathf.Clamp01(target / scrollable) : 0f;
