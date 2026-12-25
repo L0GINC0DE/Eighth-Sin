@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: b34ecc3d6ba4f7e4eac802f9fa29545e
+guid: f43e31395dcdde44b9fc67006f3f7dca
 TextureImporter:
   internalIDToNameTable: []
   externalObjects: {}
@@ -97,29 +97,7 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: PlayerIcon_0
-      rect:
-        serializedVersion: 2
-        x: 0
-        y: 216
-        width: 72
-        height: 72
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: f72bef89f37a81345bf812220ad2e5b5
-      internalID: -2080947467
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: PlayerIcon_1
+      name: PlayerIconFront_0
       rect:
         serializedVersion: 2
         x: 0
@@ -134,14 +112,36 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 6dfb36088c39f054a8c95e0f01cdfacb
-      internalID: 920579220
+      spriteID: 61b9c71e3ca42a8488816b3459e4e65d
+      internalID: 1621928552
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: PlayerIcon_2
+      name: PlayerIconFront_1
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 72
+        width: 72
+        height: 72
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 62b5023a4f5fcd54983eafc30ded0319
+      internalID: 362147919
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: PlayerIconFront_2
       rect:
         serializedVersion: 2
         x: 0
@@ -156,8 +156,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 3210369d005c9af4faf86b6660245efc
-      internalID: -885691358
+      spriteID: 3cc896f7bb5cf704da181701138fdf6e
+      internalID: -896928452
       vertices: []
       indices: 
       edges: []
@@ -166,7 +166,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 96da2000d8e27a844adf17ad6ee5cb1c
+    spriteID: 25e69a6d26ba5e34193bc0557df961b9
     internalID: 0
     vertices: []
     indices: 
@@ -178,9 +178,9 @@ TextureImporter:
       - key: SpriteEditor.SliceSettings
         value: '{"sliceOnImport":false,"gridCellCount":{"x":1.0,"y":1.0},"gridSpriteSize":{"x":72.0,"y":72.0},"gridSpriteOffset":{"x":0.0,"y":0.0},"gridSpritePadding":{"x":0.0,"y":0.0},"pivot":{"x":0.5,"y":0.5},"pivotPixels":{"x":0.0,"y":0.0},"autoSlicingMethod":0,"spriteAlignment":0,"pivotUnitMode":0,"slicingType":1,"keepEmptyRects":false,"isAlternate":false}'
     nameFileIdTable:
-      PlayerIcon_0: -2080947467
-      PlayerIcon_1: 920579220
-      PlayerIcon_2: -885691358
+      PlayerIconFront_0: 1621928552
+      PlayerIconFront_1: 362147919
+      PlayerIconFront_2: -896928452
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 
