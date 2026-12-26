@@ -13,7 +13,7 @@ public class StageManager : MonoBehaviour
     [SerializeField] private MapGeneratorSO mapGenerator;
     [SerializeField] private TurnManager turnManager;
     [SerializeField] private BattleUnit player;
-    [SerializeField] private Transform enemyRoot;
+    [SerializeField] private EnemyFormation enemyFormation;
 
     /// <summary>맵이 준비됨. 플레이어는 시작 노드에 서 있고, 다음 노드의 SelectNode 를 기다린다.</summary>
     public event Action MapStarted;
@@ -32,7 +32,7 @@ public class StageManager : MonoBehaviour
 
     private void Awake()
     {
-        context = new StageContext(turnManager, player, enemyRoot, QuestLog, Inventory);
+        context = new StageContext(turnManager, player, enemyFormation, QuestLog, Inventory);
     }
 
     public void StartMap()

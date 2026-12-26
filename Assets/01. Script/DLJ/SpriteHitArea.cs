@@ -50,6 +50,29 @@ public sealed class SpriteHitArea : Graphic
         return local;
     }
 
+    /// <summary>월드의 SpriteRenderer 에서 실제로 그려진 부분을 ray 가 지나는지 판정한다.</summary>
+    public static bool Raycast(SpriteRenderer renderer, Ray ray, out float distance)
+    {
+        distance = 0f;
+        if (renderer == null || !renderer.enabled || renderer.sprite == null) return false;
+
+        Transform transform = renderer.transform;
+        if (!new Plane(transform.forward, transform.position).Raycast(ray, out distance)) return false;
+
+        Vector2 point = transform.InverseTransformPoint(ray.GetPoint(distance));
+        if (renderer.flipX) point.x = -point.x;
+        if (renderer.flipY) point.y = -point.y;
+
+        Vector2[] vertices = renderer.sprite.vertices;
+        ushort[] triangles = renderer.sprite.triangles;
+        for (int i = 0; i < triangles.Length; i += 3)
+        {
+            if (IsInTriangle(point, vertices[triangles[i]], vertices[triangles[i + 1]], vertices[triangles[i + 2]]))
+                return true;
+        }
+        return false;
+    }
+
     protected override void OnPopulateMesh(VertexHelper vh)
     {
         vh.Clear();

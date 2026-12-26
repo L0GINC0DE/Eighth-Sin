@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.UI;
 
 /// <summary>
 /// 헤일로 애니메이션. (AngelRing-Sheet: 20장 = 4프레임 x 5종)
@@ -6,6 +7,7 @@ using UnityEngine;
 /// 칸막이가 헤일로 종류보다 많으면 마지막 헤일로를 유지한다.
 /// </summary>
 [DisallowMultipleComponent]
+[RequireComponent(typeof(Image))]
 public sealed class HaloAnimator : SpriteSheetAnimator
 {
     [SerializeField] private PlayerHealthBar healthBar;
