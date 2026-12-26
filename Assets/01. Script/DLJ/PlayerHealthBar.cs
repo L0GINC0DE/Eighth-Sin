@@ -18,6 +18,8 @@ public class PlayerHealthBar : MonoBehaviour
     private Quaternion markerStartRotation;
     private float markerStartAngle;
 
+    public float FillAmount { get; private set; } = FullFillAmount;
+
     private void Awake()
     {
         fillImage = GetComponent<Image>();
@@ -42,7 +44,8 @@ public class PlayerHealthBar : MonoBehaviour
         int maxHealth = Mathf.Max(1, playerHealth.MaxHealth);
         int currentHealth = Mathf.Clamp(playerHealth.CurrentHealth, 0, maxHealth);
         float healthRatio = currentHealth / (float)maxHealth;
-        fillImage.fillAmount = Mathf.Lerp(EmptyFillAmount, FullFillAmount, healthRatio);
+        FillAmount = Mathf.Lerp(EmptyFillAmount, FullFillAmount, healthRatio);
+        fillImage.fillAmount = FillAmount;
 
         if (marker != null)
             UpdateMarker(currentHealth, maxHealth);

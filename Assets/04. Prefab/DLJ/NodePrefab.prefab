@@ -212,7 +212,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MapNodeUI
   button: {fileID: 5875032475047860542}
   nodeImage: {fileID: 7592174656792390252}
-  stageIcon: {fileID: 0}
+  stageIcon: {fileID: 8104450056921670922}
   label: {fileID: 0}
   nodeColor: {r: 1, g: 1, b: 1, a: 1}
   currentColor: {r: 1, g: 0.9199345, b: 0.27987415, a: 1}

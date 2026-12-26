@@ -146,6 +146,8 @@ public class TurnManager : MonoSingleton<TurnManager>
 
         BattleEnded = true;
         CurrentUnit = null;
+        // 적 턴 도중에 끝나도 바로 다음 전투를 받을 수 있어야 한다
+        isProcessing = false;
         SetBattleState(BattleState.Ended);
         Debug.Log(IsAlive(player) ? "승리" : "패배", this);
         return true;
@@ -167,14 +169,17 @@ public class TurnManager : MonoSingleton<TurnManager>
     {
         foreach (var enemy in enemies)
         {
+            if (CheckBattleEnd()) yield break;
+            if (!IsAlive(enemy)) continue;
+
             EnemyTurn(enemy);
             yield return new WaitForSeconds(turnDelay);
 
-            if (!CheckBattleEnd() || IsAlive(enemy))
-            {
-                new AttackCommand(CurrentUnit, player).Execute();
-                Debug.Log($"적 공격");
-            }
+            if (CheckBattleEnd()) yield break;
+            if (!IsAlive(enemy)) continue;
+
+            new AttackCommand(enemy, player).Execute();
+            Debug.Log($"적 공격");
         }
 
         isProcessing = false;
@@ -183,7 +188,6 @@ public class TurnManager : MonoSingleton<TurnManager>
 
     private void EnemyTurn(BattleUnit enemy)
     {
-        if (CheckBattleEnd() || !IsAlive(enemy)) return;
         CurrentUnit = enemy;
         Debug.Log($"적 턴: {CurrentUnit.name}", enemy);
     }
