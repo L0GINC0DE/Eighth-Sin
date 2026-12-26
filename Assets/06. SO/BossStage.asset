@@ -15,4 +15,4 @@ MonoBehaviour:
   id: 
   displayName: 
   icon: {fileID: 0}
-  enemyPrefabs: []
+  enemies: []

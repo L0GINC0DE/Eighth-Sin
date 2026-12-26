@@ -17,9 +17,13 @@ public class TurnManager : MonoSingleton<TurnManager>
     private SkillLoadout playerSkillLoadout;
 
     public event Action<BattleState> BattleStateChanged;
+    /// <summary>플레이어가 고른 대상이 바뀜. 해제되면 null.</summary>
+    public event Action<BattleUnit> TargetChanged;
 
     public BattleState State { get; private set; }
     public BattleUnit CurrentUnit { get; private set; }
+    public BattleUnit SelectedTarget { get; private set; }
+    public IReadOnlyList<BattleUnit> Enemies => enemies;
     public bool BattleEnded { get; private set; }
     public bool IsPlayerTurn => CurrentUnit != null && CurrentUnit == player;
     public bool CanBasicAttack => IsPlayerTurn && !isProcessing && !stackedThisTurn;
@@ -50,6 +54,7 @@ public class TurnManager : MonoSingleton<TurnManager>
         if (isProcessing) return;
 
         CurrentUnit = null;
+        SelectTarget(null);
         enemies.Clear();
         BattleEnded = false;
 
@@ -65,9 +70,54 @@ public class TurnManager : MonoSingleton<TurnManager>
         BeginPlayerTurn();
     }
 
+    /// <summary>버튼 연결용. 고른 적을, 없으면 닿는 적 중 가장 가까운 적을 공격.</summary>
     public void AttackFirstEnemy()
     {
-        PlayerAttack(GetFirstLivingEnemy());
+        PlayerAttack(ResolveTarget(player.AttackCompo.Range));
+    }
+
+    /// <summary>공격 대상을 고른다. null 이면 해제.</summary>
+    public void SelectTarget(BattleUnit target)
+    {
+        if (target != null && (!enemies.Contains(target) || !IsAlive(target))) return;
+        if (SelectedTarget == target) return;
+
+        SelectedTarget = target;
+        TargetChanged?.Invoke(target);
+    }
+
+    /// <summary>지금 target 을 공격하는 데 필요한 사거리. 살아 있는 적 배치에 따라 매번 달라진다.</summary>
+    public int GetRequiredRange(BattleUnit target)
+        => BattlePosition.GetRequiredRange(target.Position, enemies.FindAll(IsAlive).ConvertAll(enemy => enemy.Position));
+
+    private bool IsInRange(BattleUnit target, int range)
+    {
+        int required = GetRequiredRange(target);
+        if (required <= range) return true;
+
+        Debug.Log($"사거리 부족: [{target.name}] 필요 {required}, 현재 {range}", target);
+        return false;
+    }
+
+    // 고른 적이 있으면 안 닿아도 그 적을 돌려준다. 멋대로 다른 적을 때리면 안 되니까
+    private BattleUnit ResolveTarget(int range)
+    {
+        if (IsAlive(SelectedTarget)) return SelectedTarget;
+
+        BattleUnit nearest = null;
+        int nearestRange = int.MaxValue;
+        foreach (BattleUnit enemy in enemies)
+        {
+            if (!IsAlive(enemy)) continue;
+
+            int required = GetRequiredRange(enemy);
+            if (required > range || required >= nearestRange) continue;
+            nearest = enemy;
+            nearestRange = required;
+        }
+
+        if (nearest == null) Debug.Log($"사거리 {range} 로 닿는 적이 없음", this);
+        return nearest;
     }
 
     public bool PlayerAttack(BattleUnit target)
@@ -75,6 +125,7 @@ public class TurnManager : MonoSingleton<TurnManager>
         if (!isActiveAndEnabled || isProcessing) return false;
         if (!CanBasicAttack) return false;
         if (target == null || !enemies.Contains(target) || !IsAlive(target)) return false;
+        if (!IsInRange(target, player.AttackCompo.Range)) return false;
 
         if (!new AttackCommand(player, target).Execute())
             return false;
@@ -103,7 +154,11 @@ public class TurnManager : MonoSingleton<TurnManager>
     public bool PlayerUseSkill(SkillSO skill, BattleUnit target)
     {
         if (!isActiveAndEnabled || isProcessing || !IsPlayerTurn || skill == null) return false;
-        if (skill.Target == SkillTarget.Enemy && (target == null || !enemies.Contains(target) || !IsAlive(target))) return false;
+        if (skill.Target == SkillTarget.Enemy)
+        {
+            if (target == null || !enemies.Contains(target) || !IsAlive(target)) return false;
+            if (!IsInRange(target, skill.Range)) return false;
+        }
 
         if (!new SkillCommand(player, target, skill, PlayerSkillStack).Execute())
             return false;
@@ -112,11 +167,14 @@ public class TurnManager : MonoSingleton<TurnManager>
         return true;
     }
 
-    /// <summary>버튼 연결용. 장착 슬롯 index 의 스킬을 첫 번째 적에게 사용.</summary>
+    /// <summary>버튼 연결용. 장착 슬롯 index 의 스킬을 고른 적(없으면 닿는 적 중 가장 가까운 적)에게 사용.</summary>
     public void UseSkillOnFirstEnemy(int slot)
     {
         if (PlayerSkillLoadout == null) return;
-        PlayerUseSkill(PlayerSkillLoadout.Get(slot), GetFirstLivingEnemy());
+
+        SkillSO skill = PlayerSkillLoadout.Get(slot);
+        if (skill == null) return;
+        PlayerUseSkill(skill, skill.Target == SkillTarget.Enemy ? ResolveTarget(skill.Range) : null);
     }
 
     public void EndTurn()

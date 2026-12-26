@@ -15,5 +15,8 @@ MonoBehaviour:
   id: tb2
   displayName: TestBattle2
   icon: {fileID: 0}
-  enemyPrefabs:
-  - {fileID: 1978192579970351521, guid: 96042201f97a0ae4f96b0023c64c01ea, type: 3}
+  enemies:
+  - prefab: {fileID: 1978192579970351521, guid: 96042201f97a0ae4f96b0023c64c01ea, type: 3}
+    position:
+      row: 0
+      airborne: 0

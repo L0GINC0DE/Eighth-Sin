@@ -19,6 +19,8 @@ public class MapView : MonoBehaviour
     [SerializeField] private RectTransform playerIcon;
     [Tooltip("마우스를 올린 노드를 가리키는 표시 (NextNode). 씬에서 위를 향하게 돌려둔 상태가 기준. 비워도 됨")]
     [SerializeField] private RectTransform nextNodeIndicator;
+    [Tooltip("갈 수 있는 노드까지 찍히는 발자국. 비워도 됨")]
+    [SerializeField] private FootstepTrailView footstepTrail;
 
     [Header("프리팹")]
     [SerializeField] private MapNodeUI nodePrefab;
@@ -47,6 +49,7 @@ public class MapView : MonoBehaviour
 
     private readonly List<MapNodeUI> nodeUIs = new();
 
+    private PlayerIconView playerIconView;
     private Vector2 playerPosition;
     private Quaternion indicatorUpRotation; // 표시가 위를 가리킬 때의 회전
     private float indicatorAngle; // 위쪽이 0, 왼쪽이 +
@@ -58,7 +61,8 @@ public class MapView : MonoBehaviour
             Debug.LogWarning("MapView 가 mapRoot 안에 있으면 맵을 닫을 때 같이 꺼짐. 바깥 오브젝트에 붙일 것", this);
 
         SetUpMarker(playerIcon, playerIconScale);
-        SetUpMarker(nextNodeIndicator, 1f);
+        if (playerIcon != null) playerIconView = playerIcon.GetComponent<PlayerIconView>();
+        SetUpMarker(nextNodeIndicator, 2f);
         if (nextNodeIndicator != null) indicatorUpRotation = nextNodeIndicator.localRotation;
     }
 
@@ -125,6 +129,7 @@ public class MapView : MonoBehaviour
         playerPosition = GetPosition(current);
         PlacePlayerIcon();
         ResetIndicator();
+        ShowFootsteps();
         ScrollTo(playerPosition);
     }
 
@@ -253,8 +258,11 @@ public class MapView : MonoBehaviour
 
     private void HandleNodeClicked(MapNode node) => stageManager.SelectNode(node);
 
-    private void HandleNodeHovered(MapNodeUI nodeUI) =>
+    private void HandleNodeHovered(MapNodeUI nodeUI)
+    {
         indicatorTargetAngle = Vector2.SignedAngle(Vector2.up, GetPosition(nodeUI) - playerPosition);
+        FacePlayerIcon(indicatorTargetAngle);
+    }
 
     private void RefreshStates()
     {
@@ -273,7 +281,23 @@ public class MapView : MonoBehaviour
         if (playerIcon == null) return;
 
         Place(playerIcon, playerPosition);
+        FacePlayerIcon(0f);
         playerIcon.SetAsLastSibling();
+    }
+
+    /// <param name="angle">위쪽이 0, 왼쪽이 +</param>
+    private void FacePlayerIcon(float angle)
+    {
+        if (playerIconView != null) playerIconView.Face(angle);
+    }
+
+    private void ShowFootsteps()
+    {
+        if (footstepTrail == null) return;
+
+        List<MapNode> selectable = stageManager.GetSelectableNodes();
+        List<MapNodeUI> destinations = nodeUIs.FindAll(nodeUI => selectable.Contains(nodeUI.Node));
+        footstepTrail.Show(content, playerPosition, destinations.ConvertAll(GetPosition));
     }
 
     /// <summary>맵을 열 때는 위를 가리킨다</summary>

@@ -20,6 +20,9 @@ public abstract class SkillSO : ScriptableObject, IItem
 
     public abstract SkillTarget Target { get; }
 
+    /// <summary>공격 사거리. 적을 대상으로 하는 스킬에만 의미가 있다.</summary>
+    public virtual int Range => 1;
+
     /// <summary>실제 효과. 실패하면 false 를 돌려주고, 그때는 스택이 소모되지 않는다.</summary>
     public abstract bool Execute(BattleUnit caster, BattleUnit target);
 }

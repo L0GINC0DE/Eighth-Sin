@@ -31,11 +31,11 @@ public class BattleStage : Stage
 
     protected virtual void SpawnEnemies()
     {
-        foreach (var prefab in data.EnemyPrefabs)
-        {
-            if (prefab == null) continue;
-            spawnedEnemies.Add(Object.Instantiate(prefab, Context.EnemyRoot));
-        }
+        spawnedEnemies.AddRange(Context.EnemyFormation.Spawn(data.Enemies));
+
+        // 죽은 적이 줄에 남아 있으면 필요 사거리가 헷갈리므로 바로 치운다
+        foreach (var enemy in spawnedEnemies)
+            enemy.HealthCompo.OnDead += () => enemy.gameObject.SetActive(false);
     }
 
     protected virtual void DespawnEnemies()
